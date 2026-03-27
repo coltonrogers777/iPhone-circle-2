@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+
+<!-- Critical for iPhone -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Makes it feel like an app -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<title>Circle Fill App</title>
+
+<style>
+body {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    text-align: center;
+    background: #f2f2f7;
+    margin: 0;
+    padding: 15px;
+}
+
+h1 {
+    font-size: 22px;
+}
+
+button {
+    padding: 14px;
+    font-size: 16px;
+    margin: 8px 0;
+    width: 90%;
+    max-width: 320px;
+    border-radius: 10px;
+    border: none;
+    background: #007aff;
+    color: white;
+}
+
+button:active {
+    background: #005ecb;
+}
+
+input {
+    width: 70px;
+    font-size: 16px;
+    padding: 6px;
+    margin: 5px;
+}
+
+#circleCanvas {
+    width: 90%;
+    max-width: 320px;
+    height: auto;
+    margin-top: 20px;
+}
+
+.segment {
+    background: white;
+    margin: 8px auto;
+    padding: 10px;
+    border-radius: 10px;
+    width: 90%;
+    max-width: 320px;
+}
+
+label {
+    font-size: 14px;
+}
+
+#result {
+    font-size: 22px;
+    font-weight: bold;
+    margin-top: 15px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Circle Fill Tracker</h1>
+
+<button onclick="addSegment()">+ Add Segment</button>
+
+<div id="segments"></div>
+
+<canvas id="circleCanvas" width="300" height="300"></canvas>
+
+<div id="result">Filled: 0%</div>
+
+<script>
+let segments = [];
+
+function addSegment() {
+    const index = segments.length;
+
+    segments.push({
+        length: 0,
+        filled: false
+    });
+
+    const div = document.createElement("div");
+    div.className = "segment";
+    div.id = "seg-" + index;
+
+    div.innerHTML = `
+        <label>Degrees:</label><br>
+        <input type="number" min="0" max="360" value="0"
+            onchange="updateLength(${index}, this.value)">
+        <br>
+        <label>
+            <input type="checkbox"
+                onchange="updateFilled(${index}, this.checked)">
+            Filled
+        </label>
+        <br>
+        <button onclick="removeSegment(${index})">Remove</button>
+    `;
+
+    document.getElementById("segments").appendChild(div);
+}
+
+function updateLength(i, val) {
+    segments[i].length = parseFloat(val) || 0;
+    draw();
+}
+
+function updateFilled(i, val) {
+    segments[i].filled = val;
+    calculate();
+}
+
+function removeSegment(i) {
+    segments[i] = { length: 0, filled: false };
+    document.getElementById("seg-" + i).remove();
+    draw();
+    calculate();
+}
+
+function calculate() {
+    let total = 0;
+    let filled = 0;
+
+    segments.forEach(s => {
+        total += s.length;
+        if (s.filled) filled += s.length;
+    });
+
+    let percent = total > 0 ? (filled / total) * 100 : 0;
+
+    document.getElementById("result").innerText =
+        "Filled: " + percent.toFixed(1) + "%";
+
+    draw();
+}
+
+function draw() {
+    const canvas = document.getElementById("circleCanvas");
+    const ctx = canvas.getContext("2d");
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    let start = -Math.PI / 2;
+
+    segments.forEach(s => {
+        let angle = (s.length / 360) * Math.PI * 2;
+
+        ctx.beginPath();
+        ctx.arc(150, 150, 120, start, start + angle);
+        ctx.lineWidth = 18;
+        ctx.strokeStyle = s.filled ? "#34c759" : "#d1d1d6";
+        ctx.stroke();
+
+        start += angle;
+    });
+}
+
+// Initial render
+draw();
+</script>
+
+</body>
+</html>
